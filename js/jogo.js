@@ -241,7 +241,7 @@ function carregarPose(id, pose) {
     const im = new Image(), fim = v => { if (v) { imagens[id + '/' + pose] = { im, menor: null, tam: 0 }; soOsOlhos(id); } else faltamImagens++; ok(); };
     im.onload = () => (im.decode ? im.decode() : Promise.resolve()).then(() => fim(1), () => fim(1));
     im.onerror = () => fim(0);
-    im.src = `${id}-${pose}.png`;
+    im.src = `assets/personagens/${id}/${pose}.png`;
   });
 }
 // A pose de olhos fechados do Bun tem outro corpo, e trocar a imagem inteira fazia ele inflar.
@@ -772,6 +772,7 @@ function novaFase(qual = vez) {
     compacto: 0, foco: null, roubo: null, roubou: false, provou: false, feito: null,
     giro: 0, vg: 0, soltos: [], espantou: false, premio: null, entrou: {},
     sacos: sacosDe(c), dec: loja.usa.dec, massa: c.prod ? PROD[c.prod].massa : loja.usa.massa ? MASSAS[loja.usa.massa] : null, decVoa: 0,
+    ja: entregue(c0), pressa: 0, assaAnim: null,
     dist: 0, distOn: false, vezesDist: 0, tempo: 0, desafio: vez === desafioDoDia() && desafioAberto()
   };
   for (const b of [bun, uni, cli]) { b.x = b.casa.x; b.y = b.casa.y; b.lado = b.ladoV = 1; b.gesto = null; b.marcha = false; b.esc = 1; b.giro = 0; b.visivel = true; b.antes = null; }
@@ -893,13 +894,20 @@ function entrarNoForno() {
       f.em = 'dentro';
       abrirPorta(0, .28, () => {
         f.em = 'assando'; F.assa = 0; anima(.6, p => { F.quente = p; });
-        anima(tempoForno(), p => {
+        F.assaAnim = anima(tempoForno(), p => {
           F.assa = p; f.assado = p > .55 ? 1 : 0; f.cresce = p;
           for (let i = 0; i < 3; i++) if (!F.chamas[i] && p >= (i + 1) / 3 - .02) { F.chamas[i] = .01; som.chama(); anima(.3, q => { F.chamas[i] = Math.max(.01, quica(q)); }); }
         }, assou);
       });
     });
   });
+}
+function abanar() {                                               // cada toque no forno aviva o fogo (ou o frio) e adianta: esperar parado era a parte chata
+  const a = F.assaAnim; if (!a || F.assa > .97) { estalo('forno'); return; }
+  a.t = Math.min(a.dur, a.t + a.dur * .13); F.parado = 0;
+  estalo('forno', .25); som.chama(); anima(.5, p => { F.pulsaCh = p; }, () => { F.pulsaCh = 0; });
+  bun.faz('pula', .3);
+  solta(7, FORNO.cx + (Math.random() - .5) * 90, 196, F.cliente.frio ? ['#FFFFFF', '#CFE6F2'] : [COR.brasa, '#FFE08A'], { dir: -Math.PI / 2, leque: 1, vel: 100, g: -40, vida: .5, r: 4 });
 }
 function espiarForno() {                                          // abriu antes do plim
   if (F.espiando || F.assa > .97) { estalo('forno'); return; }
@@ -1104,7 +1112,7 @@ function entregar() {
     });
   });
 }
-function acordarCliente() { F.sono = 0; if (F.dorme) { F.dorme = 0; cli.faz('pula', .4); som.pop(); const b = cli.boca(); solta(8, b.x + 10, b.y - 6, ['#CFE6F2', '#FFFFFF'], { vel: 80, g: 60, vida: .4, r: 3 }); } }
+function acordarCliente() { F.sono = 0; if (F.dorme) { F.dorme = 0; F.vezesDist++; cli.faz('pula', .4); som.pop(); const b = cli.boca(); solta(8, b.x + 10, b.y - 6, ['#CFE6F2', '#FFFFFF'], { vel: 80, g: 60, vida: .4, r: 3 }); } }
 function morder(n) {
   const b = F.bolo; acordarCliente();
   F.foco = [724, 292, 1.9];                                       // bem de perto para a mordida
@@ -1150,7 +1158,7 @@ function premiar() {
   const b = F.bolo, c = F.cliente, xs = (F.feito || []).slice().sort((a, z) => a - z);
   const certo = c.cobertura !== 'glace' || (b.glace || 0) === (c.glace || 0), capricho = xs.every((x, i) => !i || x - xs[i - 1] >= 12), travessura = !!F.espantou;
   const n = certo + capricho + travessura, est = n === 3 ? 3 : n ? 2 : 1;
-  return { acertos: [certo, capricho, travessura], est, moedas: 10 + certo * 6 + capricho * 4 + travessura * 4 + [0, 0, 5, 10][est] };
+  return { acertos: [certo, capricho, travessura], est, moedas: 10 + (PAGA[c.prod] || 0) + certo * 6 + capricho * 4 + travessura * 4 + [0, 0, 5, 10][est] };
 }
 function darPremio(fim) {
   const p = premiar(), k = chave(F.cliente);
@@ -1249,6 +1257,7 @@ function desCozinha() {
   frentePassagem();
   // forno
   if (F.plim > 0) brilho(FORNO.cx, 260, 150, F.plim * .8);
+  if (F.forma && F.forma.em === 'assando') brilho(FORNO.cx, 250, 120, .22 + Math.sin(relogio * 5) * .12);   // chama o toque
   const fm = F.forma, dentroForno = fm && ['dentro', 'assando', 'saindo'].includes(fm.em);
   em(FORNO.cx, 360, esc('forno'), 0, () => em(-75, -200, 1, 0, () => desForno({
     frio: !!F.cliente.frio, cor: F.cliente.frio ? '#8FB9D6' : corForno(), pedra: !F.cliente.frio && comprou('fornoPedra'), porta: F.porta, chamas: F.chamas, quente: F.quente * (.86 + .14 * Math.sin(relogio * 5)), pulsa: F.pulsaCh,
@@ -1426,6 +1435,7 @@ function desceu(p, id) {
   if (p.tx === undefined) { const n = naTela(p.x, p.y); p = { x: p.x, y: p.y, tx: n.x, ty: n.y }; }
   const t = { x: p.tx, y: p.ty };                                // t: na tela (pedido, botões, álbum); p: na cozinha
   F.parado = 0; F.dica = null;
+  if (mostraNova() && noBotao(t, BT_NOVA) && (tela_ === 'perfil' || tela_ === 'cozinha')) { location.reload(); return; }
   if (tela_ === 'perfil') { for (const q in CARTA_P) if (noBotao(t, CARTA_P[q], 0)) { trocarPerfil(q); return; } return; }
   if (tela_ === 'loja') { tocouLoja(t); return; }
   if (tela_ === 'album') {
@@ -1452,6 +1462,7 @@ function desceu(p, id) {
   } else if (F.estado !== 'adesivo' && noBotao(t, BT_ALBUM)) { abrirAlbum(); return; }
   if (F.estado !== 'adesivo' && !F.premio && noBotao(t, BT_PERFIL)) { estalo('perfil'); som.pop(); abrirPerfil(); return; }
   if (F.estado !== 'adesivo' && !F.premio && (noBotao(t, BT_LOJA) || noBotao(t, COFRE, 4))) { abrirLoja(); return; }
+  if (['entrega', 'adesivo', 'chegada'].includes(F.estado)) F.pressa = 1.5;   // tocar durante a chegada ou a festa faz andar mais rápido
   const e0 = F.estado;
   if (e0 === 'pendurada' && Math.abs(p.x - cli.x) < 70 && p.y > cli.y - cli.h - 10 && p.y < cli.y + 24) { F.espantou = true; descerDoTeto(); return; }
   for (let i = 0; i < 3; i++) if (F.quadros[i].v >= 1 && noBotao(t, caixaQuadro(i), 4)) { if (e0 === 'pendurada') { estalo('cli'); som.volta(); } repetirQuadro(i); return; }
@@ -1473,7 +1484,7 @@ function desceu(p, id) {
       const naForma = Math.abs(p.x - f.x) < 58 && p.y > f.y - 58;
       if (naForma && !segurando('forma')) { f.segura = true; som.toque(); estalo('forma', .2); seguras.set(id, { tipo: 'forma', x0: p.x, y0: p.y, x: p.x, y: p.y, dx: f.x - p.x, dy: f.y - p.y, anda: 0 }); return; }
       if (noBotao(p, FORNO, 6)) { if (f.marcada) entrarNoForno(); else { estalo('forno'); estalo('forma'); som.toque(); } return; }
-    } else if (noBotao(p, FORNO, 6)) { if (f.em === 'assando') espiarForno(); else { estalo('forno'); som.toque(); } return; }
+    } else if (noBotao(p, FORNO, 6)) { if (f.em === 'assando') abanar(); else { estalo('forno'); som.toque(); } return; }
   }
   if (e === 'decora' && F.prat > .8) {
     const s = F.saco, noAlto = p.y > 288 && p.y < 376, qual = noAlto ? slots().findIndex(c => Math.abs(p.x - c.x) < 23) : -1;
@@ -1535,11 +1546,11 @@ function subiu(p, id, cancelou) {
     if (toque || (!cancelou && (dedo || (perto && v.x < INGR.x - 30)))) porIngrediente();
     else { const a = { x: v.x, y: v.y }; v.giro = 0; F.ocupado = false; som.volta(); bun.faz('ombros', .7); anima(.4, q => { if (F.ingV === v && !v.segura && !F.ocupado) { v.x = mix(a.x, INGR.x, suave(q)); v.y = mix(a.y, INGR.y, suave(q)) - Math.sin(q * Math.PI) * 26; } }); }
   }
-  if (h.tipo === 'mexe' && toque && h.andou === undefined || h.tipo === 'mexe' && toque && h.girou < .5) { F.ang += Math.PI / 4; F.vg = 7; mexer(Math.PI / 4); }
+  if (h.tipo === 'mexe' && toque && h.andou === undefined || h.tipo === 'mexe' && toque && h.girou < .5) { F.ang += Math.PI / 2; F.vg = 9; mexer(Math.PI / 2); }
   if (h.tipo === 'forma') {
     const f = F.forma; f.segura = false;
     const dx = Math.max(0, FORNO.x - p.x, p.x - FORNO.x - FORNO.w), dy = Math.max(0, FORNO.y - p.y, p.y - 312);
-    if (toque) { f.x = FORMA.x; f.y = FORMA.y; f.giro = 0; f.marcada = !f.marcada; som.pop(); if (!f.marcada) f.marcada = true; estalo('forno'); }
+    if (toque) { f.x = FORMA.x; f.y = FORMA.y; f.giro = 0; entrarNoForno(); }   // um toque e ela entra
     else if (!cancelou && Math.hypot(dx, dy) <= ENCAIXE && (p.y < 330 || h.y0 - p.y > 18)) entrarNoForno();
     else { const a = { x: f.x, y: f.y }; f.giro = 0; som.volta(); bun.faz('ombros', .7); anima(.35, q => { if (f.em === 'bancada' && !f.segura) { f.x = mix(a.x, FORMA.x, suave(q)); f.y = mix(a.y, FORMA.y, suave(q)) - Math.sin(q * Math.PI) * 22; } }); }
   }
@@ -1943,6 +1954,7 @@ Object.assign(FELTRO, {
   raio: { cor: '#9CC96F', traco(r) { g.moveTo(r * .25, -r); g.lineTo(-r * .6, r * .12); g.lineTo(-r * .02, r * .12); g.lineTo(-r * .3, r); g.lineTo(r * .62, -r * .2); g.lineTo(r * .04, -r * .2); } }
 });
 
+const PAGA = { biscoito: 6, brigadeiro: 12, sorvete: 18, panqueca: 26, suco: 35 };   // produto mais caro, freguês que paga mais
 const disponivel = c => !c.prod || comprou(c.prod);
 function proximoCliente() { for (let k = 1; k <= CLIENTES.length; k++) { const i = (vez + k) % CLIENTES.length; if (disponivel(CLIENTES[i])) return i; } return vez; }
 function sacosDe(c) { const p = c.glace || 0, s = [p, ...[0, 1].filter(i => i !== p)], l = loja.usa.glace ? GL_NOME[loja.usa.glace] : -1; if (l >= 0 && !s.includes(l)) s.push(l); return s.slice(0, 3); }
@@ -2014,6 +2026,17 @@ function desPlacar() {                                            // no álbum: 
   });
 }
 
+// Atualização: o jogo olha de vez em quando se saiu versão nova e mostra um presente. Só troca quando a criança toca, nunca no meio de um bolo.
+const VERSAO = 8, BT_NOVA = { x: 24, y: 148, w: 56, h: 56 };
+let temNova = false;
+function olharVersao() { try { fetch('versao.json?' + Date.now(), { cache: 'no-store' }).then(q => q.ok ? q.json() : null).then(j => { if (j && +j.v > VERSAO) temNova = true; }).catch(() => {}); } catch { /* sem rede: segue */ } }
+olharVersao(); setInterval(olharVersao, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) olharVersao(); });
+const mostraNova = () => temNova && (tela_ === 'perfil' || ['fim', 'chegada', 'pendurada'].includes(F.estado) || (F.estado === 'ingrediente' && F.ing === 0));
+function icPresente() {
+  peca('#E8607A', () => caixa(-15, -5, 30, 21, 3), 2.4); peca('#F28BA3', () => caixa(-18, -12, 36, 9, 3), 2.4);
+  g.fillStyle = '#FFD166'; g.fillRect(-3.5, -12, 7, 28); g.strokeStyle = '#FFD166'; g.lineWidth = 3.4; g.beginPath(); g.ellipse(-6, -16, 6, 4, -.4, 0, TAU); g.ellipse(6, -16, 6, 4, .4, 0, TAU); g.stroke();
+}
+function desNova() { if (!mostraNova()) return; const p = Math.sin(relogio * 5); brilho(BT_NOVA.x + 28, BT_NOVA.y + 28, 56, .55 + p * .2); botao(BT_NOVA, 1.04 + p * .05, '#FFE9AE', icPresente); }
 // ───────────── Tela e laço ─────────────
 const ehToque = () => navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches;
 let deLado = false;                                               // celular em pé: o jogo é desenhado deitado, é só virar o aparelho
@@ -2059,10 +2082,11 @@ function andar(dt) {
   if (tela_ === 'perfil') { cartaoT += dt; return; }
   if (tela_ === 'loja') { andarLoja(dt); return; }
   if (tela_ === 'album') { cartaoT += dt; minis.forEach(m => m.anda(dt)); return; }   // a fase espera
+  if (['entrega', 'adesivo', 'chegada'].includes(F.estado)) { const v = F.pressa > 0 ? 3 : F.ja ? 1.5 : 1; if (F.pressa > 0) F.pressa -= dt; dt *= v; }
   andarAnims(dt); arrastar(dt); andarCamera(dt); andarSoltos(dt);
   F.giro += F.vg * dt; F.vg *= Math.exp(-dt * 2.2);                // a massa segue girando um pouco e vai parando
   bun.anda(dt); cli.anda(dt); uni.anda(dt);
-  if (F.cliente.chega === 'cansada' && ['ingrediente', 'mistura', 'forno', 'decora'].includes(F.estado)) { F.sono += dt; if (F.sono > 3.5) F.dorme = Math.min(1, F.dorme + dt * 2); }
+  if (F.cliente.chega === 'cansada' && F.vezesDist < dif().dist && ['ingrediente', 'mistura', 'forno', 'decora'].includes(F.estado)) { F.sono += dt; if (F.sono > 3.5) F.dorme = Math.min(1, F.dorme + dt * 2); }
   andarDistracao(dt); if (perfil === 'cecilia' && ['ingrediente', 'mistura', 'forno', 'decora'].includes(F.estado)) F.tempo += dt;
   F.treme = Math.max(0, F.treme - dt * 5);
   if (F.fio && (F.fio.t -= dt) <= 0) F.fio = null;
@@ -2081,8 +2105,8 @@ function quadro(agora) {
     if (!pronto) frentePassagem();
     else if (tela_ === 'album') { aplicarTela(); desAlbum(); desPingos(); }
     else if (tela_ === 'loja') { aplicarTela(); desLoja(); desPingos(); }
-    else if (tela_ === 'perfil') { aplicarTela(); desPerfil(); desPingos(); }
-    else { desCozinha(); desPingos(false); aplicarTela(); desHUD(); desPingos(true); }
+    else if (tela_ === 'perfil') { aplicarTela(); desPerfil(); desNova(); desPingos(); }
+    else { desCozinha(); desPingos(false); aplicarTela(); desHUD(); desNova(); desPingos(true); }
   }
   requestAnimationFrame(quadro);
 }

@@ -1,16 +1,30 @@
 # Confeitaria dos Bichos
 
-Jogo infantil de confeitaria com bichos de feltro. Sem texto na tela: a criança faz a massa, assa, cobre, enfeita e entrega três doces para três clientes.
+Três clientes em sequência: Noodle, Raposa Insone e Lagartixa Branca. HTML, CSS e JavaScript puros, sem build.
 
-## Como rodar
+- Publicar: a raiz como está (Vercel, Framework "Other", sem comando de build).
+- Ver no computador: `python3 -m http.server` nesta pasta e abrir `http://localhost:8000`.
+- Trocou um PNG? Aumente a `VERSAO` em `sw.js`. Mudança de código entra sozinha.
+- Poses: `assets/personagens/<bicho>/<pose>.png`. Pose nova entra em `FICHAS` e em `GESTOS`.
+- Câmera: `alvoCamera()` diz o enquadramento de cada passo. O pedido, os botões e os adesivos ficam presos na tela (`desHUD`).
+- Próximos clientes: lista `CLIENTES` e fichas `FICHAS`, no começo de `js/jogo.js`.
 
-Abra o index.html no navegador ou sirva a pasta como site estático (Vercel, framework Other, sem build).
+## Versão 5 (30/12)
+- Consertos do teste do Alfred: glacê cobre em 2 passadas, ingrediente espalha na tigela, pote e sacos pegam de qualquer ponto, Bun pisca só com os olhos, celular em pé desenha o jogo deitado, álbum escolhe o cliente enquanto o bolo não começou.
+- Loja (botão da lojinha ou toque no cofrinho): vestir, cozinha, sabores e enfeites, decoração. Preços do item 9. Dois toques para comprar, nada se gasta.
+- Guardado em `confeitaria.loja` = `{ tem: [ids], usa: { bun, unicorcio, glace, dec, massa, deco } }`.
+- Roupas em vetor provisório: `ROUPA` (desenho) e `ANCORAS` (ponto do corpo por pose) em `js/jogo.js`.
 
-## Estrutura
+## Versão 6 (30/12)
+- Perfis Jolie e Cecília (tela de escolha ao abrir; botão com a inicial troca). Cada uma tem moedas, álbum, estrelas e loja próprios: chaves `confeitaria.<perfil>.*`. O que existia antes foi copiado para as duas.
+- Dificuldade em `DIF`: Jolie encaixe 80, dica 4 s, até 3 enfeites, 1 travessura; Cecília encaixe 50, dica 8 s, 1 enfeite a mais (até 5), até 3 travessuras e relógio (entrega em até 60 s paga 50% a mais, sem punição).
+- Placar das duas lado a lado no álbum. Desafio do dia: um dos três primeiros fregueses, pela data, paga em dobro na primeira entrega.
+- Produtos na loja (aba 5): biscoito 200, brigadeiro 350, sorvete 500, panqueca 700, suco 900. Cada um libera um freguês: Lampinho, Ursolino, Pelicano, Rainha Abelha, Sapo Treinador. Sorvete e suco usam geladeira no lugar do forno.
+- Travessuras novas (`distrai`): Ursolino vira de costas, Abelha sai voando, Sapo fica pulando. Um toque resolve e vale a estrela.
+- `sw.js` refeito (estava vazio desde a v4: o jogo não funcionava sem internet).
 
-- index.html
-- estilo.css
-- jogo.js
-- um PNG por personagem e pose (noodle-base.png, bun-sujo.png, unicorcio-desfile.png e assim por diante)
+## Versão 7 (30/12): menos espera
+Rodada medida com robô: de 40 s para 22 s. Tocar no forno aviva o fogo e adianta (13% por toque); um toque na forma já põe no forno; mexer com toque pede 8 (6 com colher, 4 com batedeira); tocar durante chegada, entrega e festa acelera 3x, e freguês repetido já vai 1,5x; Raposa cochila só 1 vez (Jolie) ou 3 (Cecília); produto paga mais (`PAGA`).
 
-Personagens de feltro: Sam Brambilla. Código gerado no Claude.
+## Versão 8 (30/12): aviso de atualização
+`versao.json` ({"v":N}) e `VERSAO` em `js/jogo.js` andam juntos. O jogo consulta o arquivo ao abrir, a cada 2 min e ao voltar para a aba; se o número for maior, aparece um presente piscando (só entre um bolo e outro). O toque recarrega. A CADA VERSÃO NOVA: subir os dois números.
