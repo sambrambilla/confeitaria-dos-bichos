@@ -33,3 +33,14 @@ Rodada medida com robô: de 40 s para 22 s. Tocar no forno aviva o fogo e adiant
 - Tudo na raiz, como no repositório: index.html, estilo.css, jogo.js, sw.js, versao.json e um PNG por bicho e pose (`<bicho>-<pose>.png`). Não há mais pastas css/, js/ nem assets/.
 - Poses ligadas: bun-espirro (farinha entra), bun-ovo (ovo entra), bun-leite (leite entra), bun-lingua (fim da mistura), bun-sujo-glace (glacê rosa ou morango respinga, fica até o fim da fase), unicorcio-comemorando (festa), unicorcio-piscando (piscadela a cada 7 a 10 s e ao toque), unicorcio-base de perninhas no lugar da antiga.
 - PARA PUBLICAR: copiar TODOS os arquivos do zip para a raiz do repositório, por cima. sw.js e versao.json são novos e precisam ir junto.
+
+## Versão 10 (31/12): bichos participam, mesa, falas, fregueses livres
+- Bun anda pela cozinha (`bunVai`): fica ao lado do ingrediente, acompanha até a tigela, fica ao lado da tigela na mistura, ao lado do forno assando (abana junto) e volta para a bandeja.
+- Unicórsio leva o doce nas costas até a mesa do freguês, comemora quando o bolo sai do forno.
+- Mesa com toalha na frente do freguês; o doce chega em tamanho de mesa. A criança serve: cada toque corta e leva um pedaço (3 pedaços). Parada, a fatia vai sozinha.
+- Balão de fala com o NOME do freguês e o pedido por escrito, com botão verde de seguir (ou toque; sozinho em 8 s). Agradecimento em balão na festa. Nomes no álbum e na escolha de perfil. O jogo passou a ter texto, por decisão do Sam.
+- Todos os 8 fregueses vêm desde o começo. A loja vende RECEITAS (`RECEITAS`); cada freguês pede, ao acaso, uma das receitas que a cozinha já tem. Álbum: um cartão por freguês, com o último doce.
+
+## Versão 11 (31/12): biscoito com rolo e forminha; próximo freguês sozinho
+- Biscoito: depois de mexer, a massa vira uma bola na tábua em frente ao forno. Arrastar o rolo de um lado para o outro (ou tocar, 6 toques) abre a massa; um toque desce a forminha e corta; aí segue para o forno. Estado em `F.rolo`.
+- Fim da fase: se ninguém tocar por 6 s, o próximo freguês entra sozinho (anel verde em volta do botão). Qualquer toque reinicia a contagem.
