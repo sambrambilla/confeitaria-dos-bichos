@@ -44,3 +44,8 @@ Rodada medida com robô: de 40 s para 22 s. Tocar no forno aviva o fogo e adiant
 ## Versão 11 (31/12): biscoito com rolo e forminha; próximo freguês sozinho
 - Biscoito: depois de mexer, a massa vira uma bola na tábua em frente ao forno. Arrastar o rolo de um lado para o outro (ou tocar, 6 toques) abre a massa; um toque desce a forminha e corta; aí segue para o forno. Estado em `F.rolo`.
 - Fim da fase: se ninguém tocar por 6 s, o próximo freguês entra sozinho (anel verde em volta do botão). Qualquer toque reinicia a contagem.
+
+## Versão 12 (31/12): os quatro produtos com passo próprio; botão de atualizar
+- Passo antes do forno ou da geladeira (`EXTRA`, estado em `F.rolo`): brigadeiro mexe a panela em círculo (ou 7 toques); suco gira o liquidificador (ou 7 toques); sorvete empilha 3 bolas na casquinha, uma por toque, e a torre balança; panqueca vira 3 no ar, uma por toque, e empilha.
+- Botão de atualizar sempre na tela (abaixo do perfil): dois toques recarregam buscando tudo de novo na rede. Com versão nova no ar ele vira o presente piscando, de um toque.
+- Conserto: os três quadrinhos do pedido ficavam com o desenho do pedido anterior quando o mesmo freguês voltava com outra receita.

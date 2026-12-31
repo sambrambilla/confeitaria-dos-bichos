@@ -808,6 +808,7 @@ function novaFase(qual = vez) {
   uni.fora = false; cli.lento = false;
   CHEGADAS[c.chega](Math.max(vista.dir, LARG) + 70);
   bun.x = 336; bun.marcha = false; bun.lado = -1;
+  figuras = {};                                                   // o pedido muda a cada vez: os quadrinhos são pintados de novo
 }
 function mandarPedido(depoisDisso) {                              // primeiro ele se apresenta e fala; o botão verde (ou um toque) segue para o pedido em desenho
   falar(F.cliente.fala(F.cliente.quantos), { botao: true, fim: () => {
@@ -912,11 +913,78 @@ function fimDaMistura() {
   depois(.15, () => som.pop());
   anima(.8, p => { const s = suave(p); b.x = mix(TIGELA.x, FORMA.x, s); b.y = mix(TIGELA.y - 10, FORMA.y - 30, s) - Math.sin(p * Math.PI) * 130; b.e = Math.min(1, p * 5); }, () => {
     F.massaVoa = null; F.dentro = []; F.mexe = 0;
-    if (F.cliente.prod === 'biscoito') F.rolo = { a: 0, x: FORMA.x - 56, plana: false, corte: 0, sobe: 0, cortado: false, dedo: null, som: 0 };   // biscoito: antes do forno, abre a massa e corta
+    if (EXTRA[F.cliente.prod]) F.rolo = { tipo: EXTRA[F.cliente.prod], a: 0, x: FORMA.x - 56, plana: false, corte: 0, sobe: 0, cortado: false, dedo: null, som: 0, n: 0, gira: 0, voa: 0, ocupado: false, fim: false, treme: 0 };   // biscoito: antes do forno, abre a massa e corta
     else F.forma = { x: FORMA.x, y: FORMA.y, e: 1, assado: 0, em: 'bancada', marcada: false };
     estalo('forma'); som.pop(); solta(8, FORMA.x, FORMA.y - 30, [COR.massa], { dir: -Math.PI / 2, leque: 2, vel: 90, vida: .4 });
   });
   anima(.4, p => { F.tigelaVaza = p; }, () => { F.dentro = []; });
+}
+// Cada produto tem o seu passo antes do forno ou da geladeira: rolo (biscoito), panela (brigadeiro), bolas na casquinha (sorvete), frigideira (panqueca), liquidificador (suco).
+const EXTRA = { biscoito: 'rolo', brigadeiro: 'panela', sorvete: 'bolas', panqueca: 'frigideira', suco: 'liqui' };
+function fimExtra() {
+  const q = F.rolo; if (!q || q.fim) return;
+  q.fim = true; q.dedo = null; som.plim(); bun.faz('ri', .6); solta(12, FORMA.x, FORMA.y - 40, ['#FFFFFF', COR.dica], { vel: 120, vida: .55, tipo: 'estrela' });
+  depois(.35, () => anima(.4, t => { q.sobe = suave(t); }, () => { F.rolo = null; F.forma = { x: FORMA.x, y: FORMA.y, e: 1, assado: 0, em: 'bancada', marcada: false }; estalo('forma'); som.pop(); }));
+}
+function avancaExtra(d) {
+  const q = F.rolo; if (!q || q.fim) return;
+  q.a = Math.min(1, q.a + d); q.gira += d * 10; q.treme = 1; F.parado = 0;
+  if ((q.som += d) > .1) { q.som = 0; if (q.tipo === 'liqui') nota(150 + q.a * 120, 0, .12, .1, 'sawtooth'); else som.passo(); if (!bun.gesto) bun.faz('pula', .2); }
+  if (q.a >= 1) fimExtra();
+}
+function girarExtra(p) {                                          // dedo em círculo em volta da panela ou do copo
+  const q = F.rolo, an = Math.atan2(p.y - (FORMA.y - 36), p.x - FORMA.x);
+  if (q.ang0 !== undefined) { let d = an - q.ang0; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; avancaExtra(Math.abs(d) / (TAU * 1.5)); }
+  q.ang0 = an;
+}
+function tocarExtra(p, id) {
+  const q = F.rolo; if (q.fim) return; F.parado = 0;
+  if (q.tipo === 'panela' || q.tipo === 'liqui') { q.dedo = { id }; q.ang0 = undefined; girarExtra(p); avancaExtra(1 / 7); return; }   // o toque também mexe
+  if (q.ocupado) return; q.ocupado = true; som.toque();           // bolas e panquecas: uma por toque, três ao todo
+  anima(q.tipo === 'bolas' ? .45 : .62, t => { q.voa = t; }, () => { q.voa = 0; q.n++; q.a = q.n / 3; q.ocupado = false; som.pop(); estalo('massa'); if (!bun.gesto) bun.faz('pula', .25); if (q.n >= 3) fimExtra(); });
+}
+function desExtra() {
+  const q = F.rolo, x = FORMA.x, y = FORMA.y, cor = F.massa || COR.massa, some = 1 - q.sobe, t = q.tipo, tr = q.treme > 0 ? Math.sin(relogio * 46) * 1.4 * q.treme : 0;
+  q.treme = Math.max(0, q.treme - .06);
+  if (!q.fim) brilho(x, y - 34, 84, .26 + Math.sin(relogio * 5) * .12);
+  g.globalAlpha = some;
+  const fogo = () => { g.fillStyle = '#4A525C'; g.beginPath(); bola(x, y + 2, 46, 7); g.fill(); for (let i = -2; i <= 2; i++) em(x + i * 15, y - 2, .5 + Math.sin(relogio * 9 + i) * .08, 0, () => desChama(1, relogio + i)); };
+  const seta = () => { if (q.a > 0 || q.fim || (t !== 'panela' && t !== 'liqui')) return; g.strokeStyle = 'rgba(255,209,102,.95)'; g.lineWidth = 5; g.lineCap = 'round'; const a0 = relogio * 2.4; g.beginPath(); g.arc(x, y - 40, 56, a0, a0 + 4.4); g.stroke(); const e = a0 + 4.4; em(x + Math.cos(e) * 56, y - 40 + Math.sin(e) * 56, 1, e + Math.PI / 2, () => { g.fillStyle = 'rgba(255,209,102,.95)'; g.beginPath(); g.moveTo(-9, 0); g.lineTo(9, 0); g.lineTo(0, 12); g.fill(); }); };
+  if (t === 'panela') {
+    fogo();
+    peca(luz('#59636F', x - 50, x + 50, .14), () => caixa(x - 50, y - 44, 100, 40, 10)); peca('#3F4650', () => caixa(x + 46, y - 38, 46, 9, 4.5));
+    const c = corEntre('#9A6238', '#4A2C1A', q.a); g.fillStyle = c; g.beginPath(); bola(x, y - 44, 46, 9); g.fill();
+    g.strokeStyle = tom(c, .22); g.lineWidth = 2.4; g.beginPath(); g.ellipse(x, y - 44, 30, 5.5, 0, q.gira, q.gira + 3.6); g.stroke();
+    for (let i = 0; i < 3; i++) { const u = (relogio * .9 + i / 3) % 1; g.fillStyle = `rgba(255,255,255,${.5 * (1 - u) * q.a})`; g.beginPath(); bola(x - 24 + i * 24, y - 46 - u * 5, 2 + u * 3); g.fill(); }
+    em(x + Math.cos(q.gira) * 22, y - 46 + Math.sin(q.gira) * 4, 1, Math.cos(q.gira) * .25, () => desUtil(1));
+    if (q.fim) { g.globalAlpha = 1; em(x, y - 60 - q.sobe * 24, .6 + q.sobe * .4, 0, () => peca(luz('#5B3A29', -20, 20, .16), () => bola(0, 0, 20))); g.globalAlpha = some; }
+  } else if (t === 'liqui') {
+    peca(luz('#E8607A', x - 32, x + 32, .14), () => caixa(x - 32, y - 20, 64, 26, 8)); peca('#FFFDF8', () => bola(x, y - 7, 6), 2);
+    const f = () => { g.moveTo(x - 26 + tr, y - 20); g.lineTo(x + 26 + tr, y - 20); g.lineTo(x + 36 + tr, y - 98); g.lineTo(x - 36 + tr, y - 98); g.closePath(); };
+    g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); f(); g.fill();
+    g.save(); g.beginPath(); f(); g.clip();
+    g.fillStyle = corEntre('#FFFFFF', cor, q.a); g.fillRect(x - 40, y - 78 - q.a * 8, 80, 70);
+    for (let i = 0; i < 6; i++) { const an = q.gira * 1.6 + i * 1.05, rr = 16 * (1 - q.a * .5); g.globalAlpha = some * (1 - q.a); em(x + Math.cos(an) * rr, y - 46 + Math.sin(an) * rr * .9, .7, an, () => desMorango(9)); }
+    g.globalAlpha = some; g.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 5; i++) { g.beginPath(); bola(x - 26 + i * 13, y - 78 - q.a * 8 + Math.sin(relogio * 6 + i) * 2 * q.treme, 7, 4); g.fill(); }
+    g.restore(); peca(null, f); peca('#59636F', () => caixa(x - 38 + tr, y - 108, 76, 12, 5));
+  } else if (t === 'bolas') {
+    const cs = ['#F4B6C6', '#FFF3DC', '#C9A7E0'], cx = x + 36, bola_ = (bx, by, c) => { peca(luz(c, bx - 20, bx + 20, .14), () => bola(bx, by, 21, 19)); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); bola(bx - 7, by - 7, 6, 3.5); g.fill(); };
+    peca(luz('#8FB9D6', x - 96, x - 24, .12), () => caixa(x - 96, y - 40, 72, 44, 10)); g.fillStyle = cs[q.n % 3]; g.beginPath(); bola(x - 60, y - 40, 32, 8); g.fill(); if (q.n < 3) bola_(x - 60, y - 48, cs[q.n]);
+    peca('#B8773F', () => caixa(cx - 22, y - 2, 44, 8, 4));
+    const w = i => Math.sin(relogio * 3 + i) * i * 2.4;            // a torre balança, mas não cai
+    for (let i = 0; i < q.n; i++) bola_(cx + w(i + 1), y - 62 - i * 26, cs[i]);
+    const co = () => { g.moveTo(cx - 24, y - 52); g.lineTo(cx + 24, y - 52); g.lineTo(cx + 8, y - 2); g.lineTo(cx - 8, y - 2); g.closePath(); };
+    peca(luz('#E2B36B', cx - 24, cx + 24, .12), co); g.save(); g.beginPath(); co(); g.clip(); g.strokeStyle = '#C48E45'; g.lineWidth = 1.6; g.beginPath(); for (let i = -6; i <= 6; i++) { g.moveTo(cx + i * 9 - 16, y - 52); g.lineTo(cx + i * 9 + 12, y - 2); g.moveTo(cx + i * 9 + 16, y - 52); g.lineTo(cx + i * 9 - 12, y - 2); } g.stroke(); g.restore(); peca(null, co);
+    if (q.voa > 0) { const v = suave(q.voa); bola_(mix(x - 60, cx, v), mix(y - 48, y - 62 - q.n * 26, v) - Math.sin(q.voa * Math.PI) * 60, cs[q.n % 3]); }
+  } else if (t === 'frigideira') {
+    fogo();
+    for (let i = 0; i < q.n; i++) peca(luz('#D99A55', x - 110, x - 50, .14), () => caixa(x - 112, y - 12 - i * 11, 60, 12, 6));
+    if (q.n) { g.fillStyle = '#FFFDF8'; g.beginPath(); bola(x - 82, y + 3, 36, 5); g.fill(); }
+    const sobe = Math.sin(q.voa * Math.PI), py = y - 20 - Math.sin(Math.min(1, q.voa * 3) * Math.PI) * 10;
+    peca('#3F4650', () => caixa(x + 44, py - 6, 58, 9, 4.5)); peca(luz('#59636F', x - 54, x + 54, .14), () => caixa(x - 54, py - 8, 108, 16, 8));
+    if (q.n < 3) em(x, py - 12 - sobe * 96, 1, q.voa * TAU, () => peca(luz(corEntre(cor, '#D99A55', clamp(q.voa * 1.4, 0, 1)), -40, 40, .14), () => caixa(-40, -6, 80, 12, 6)));
+  }
+  g.globalAlpha = 1; seta();
 }
 function rolar(x) {                                               // o rolo segue o dedo de um lado para o outro e a bola de massa vai abrindo
   const q = F.rolo; if (!q || q.plana) return;
@@ -926,6 +994,7 @@ function rolar(x) {                                               // o rolo segu
 }
 function tocarRolo(p, id) {
   const q = F.rolo; if (!q || q.cortado) return; F.parado = 0;
+  if (q.tipo !== 'rolo') { tocarExtra(p, id); return; }
   if (!q.plana) {
     if (Math.abs(p.x - FORMA.x) > 130 || p.y < 262) return;
     q.dedo = { id }; const de = q.x, para = clamp(p.x, FORMA.x - 78, FORMA.x + 78);
@@ -940,6 +1009,7 @@ function tocarRolo(p, id) {
   });
 }
 function desRolo() {
+  if (F.rolo.tipo !== 'rolo') { desExtra(); return; }
   const q = F.rolo, x = FORMA.x, y = FORMA.y, cor = F.massa || COR.massa, a = suave(q.a), rx = mix(30, 66, a), ry = mix(24, 6, a);
   sombra(x, y + 8, 84, 6); peca(luz('#E7C08F', x - 86, x + 86, .1), () => caixa(x - 86, y - 6, 172, 14, 7));
   if (!q.cortado) brilho(x, y - 22, 78, .28 + Math.sin(relogio * 5) * .12);
@@ -1554,7 +1624,7 @@ function desceu(p, id) {
   if (p.tx === undefined) { const n = naTela(p.x, p.y); p = { x: p.x, y: p.y, tx: n.x, ty: n.y }; }
   const t = { x: p.tx, y: p.ty };                                // t: na tela (pedido, botões, álbum); p: na cozinha
   F.parado = 0; F.dica = null;
-  if (mostraNova() && noBotao(t, BT_NOVA) && (tela_ === 'perfil' || tela_ === 'cozinha')) { location.reload(); return; }
+  if (noBotao(t, BT_NOVA) && (tela_ === 'perfil' || tela_ === 'cozinha')) { if (mostraNova() || relogio - armouEm < 3) atualizar(); else { armouEm = relogio; som.pop(); } return; }   // presente: um toque; setas: dois toques, para não recarregar sem querer
   if (tela_ === 'perfil') { for (const q in CARTA_P) if (noBotao(t, CARTA_P[q], 0)) { trocarPerfil(q); return; } return; }
   if (tela_ === 'loja') { tocouLoja(t); return; }
   if (tela_ === 'album') {
@@ -1644,7 +1714,7 @@ function desceu(p, id) {
 }
 const noTigela = p => Math.abs(p.x - TIGELA.x) < 72 && p.y > TIGELA.y - 40 && p.y < 386;
 function moveu(p, id) {
-  if (F.rolo && F.rolo.dedo && F.rolo.dedo.id === id) { rolar(p.x); return; }
+  if (F.rolo && F.rolo.dedo && F.rolo.dedo.id === id) { if (F.rolo.tipo === 'rolo') rolar(p.x); else girarExtra(p); return; }
   const h = seguras.get(id); if (!h) return;
   F.parado = 0;
   const d = Math.hypot(p.x - h.x, p.y - h.y); h.anda = Math.max(h.anda, Math.hypot(p.x - h.x0, p.y - h.y0));
@@ -2194,7 +2264,7 @@ function desFala() {
   });
 }
 // Atualização: o jogo olha de vez em quando se saiu versão nova e mostra um presente. Só troca quando a criança toca, nunca no meio de um bolo.
-const VERSAO = 11, BT_NOVA = { x: 24, y: 148, w: 56, h: 56 };
+const VERSAO = 12, BT_NOVA = { x: 24, y: 148, w: 56, h: 56 };
 let temNova = false;
 function olharVersao() { try { fetch('versao.json?' + Date.now(), { cache: 'no-store' }).then(q => q.ok ? q.json() : null).then(j => { if (j && +j.v > VERSAO) temNova = true; }).catch(() => {}); } catch { /* sem rede: segue */ } }
 olharVersao(); setInterval(olharVersao, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) olharVersao(); });
@@ -2203,7 +2273,25 @@ function icPresente() {
   peca('#E8607A', () => caixa(-15, -5, 30, 21, 3), 2.4); peca('#F28BA3', () => caixa(-18, -12, 36, 9, 3), 2.4);
   g.fillStyle = '#FFD166'; g.fillRect(-3.5, -12, 7, 28); g.strokeStyle = '#FFD166'; g.lineWidth = 3.4; g.beginPath(); g.ellipse(-6, -16, 6, 4, -.4, 0, TAU); g.ellipse(6, -16, 6, 4, .4, 0, TAU); g.stroke();
 }
-function desNova() { if (!mostraNova()) return; const p = Math.sin(relogio * 5); brilho(BT_NOVA.x + 28, BT_NOVA.y + 28, 56, .55 + p * .2); botao(BT_NOVA, 1.04 + p * .05, '#FFE9AE', icPresente); }
+let armouEm = -9, atualizando = false;
+function atualizar() {                                            // busca tudo de novo na rede, passando por cima do que o navegador guardou, e recarrega
+  if (atualizando) return; atualizando = true;
+  const vai = () => location.reload();
+  try {
+    const ps = ['index.html', 'jogo.js', 'estilo.css', 'versao.json'].map(u => fetch(u, { cache: 'reload' }).catch(() => {}));
+    if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(q => q.update())).catch(() => {});
+    Promise.all(ps).then(vai, vai); setTimeout(vai, 2500);
+  } catch { vai(); }
+}
+function icAtualizar() {
+  g.strokeStyle = COR.tinta; g.lineWidth = 3.6; g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const a of [0, Math.PI]) { g.save(); g.rotate(a + (atualizando ? relogio * 6 : 0)); g.beginPath(); g.arc(0, 0, 12, -2.5, -.5); g.stroke(); g.fillStyle = COR.tinta; g.beginPath(); g.moveTo(14.5, -9.5); g.lineTo(5.5, -8.5); g.lineTo(12.5, -1.5); g.closePath(); g.fill(); g.restore(); }
+}
+function desNova() {                                              // sempre ali: setas de atualizar; vira presente piscando quando sai versão nova
+  const p = Math.sin(relogio * 5), presente = mostraNova(), armado = relogio - armouEm < 3;
+  if (presente) { brilho(BT_NOVA.x + 28, BT_NOVA.y + 28, 56, .55 + p * .2); botao(BT_NOVA, 1.04 + p * .05, '#FFE9AE', icPresente); return; }
+  botao(BT_NOVA, esc('nova') * (armado ? 1.06 + p * .04 : 1), armado || atualizando ? '#CFEBC0' : '#FFFDF8', icAtualizar);
+}
 // ───────────── Tela e laço ─────────────
 const ehToque = () => navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches;
 let deLado = false;                                               // celular em pé: o jogo é desenhado deitado, é só virar o aparelho
