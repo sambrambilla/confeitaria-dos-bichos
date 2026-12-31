@@ -57,8 +57,10 @@ const FICHAS = {
 // Receitas: todo freguês pode pedir qualquer uma que a cozinha já saiba fazer. As duas primeiras vêm de graça; as outras se compram na loja.
 const RECEITAS = {
   'cupcake-morango': { ingredientes: ['farinha', 'ovo', 'leite'], cobertura: 'glace', glace: 0, enfeite: 'morango', q: 3, pedido: n => `um cupcake com ${pl(n, 'morango', 'morangos')}` },
+  'cupcake-chocolate': { massa: '#8A5636', ingredientes: ['farinha', 'ovo', 'chocolate'], cobertura: 'glace', glace: 2, enfeite: 'confeito', q: 3, pedido: n => `um cupcake de chocolate com ${pl(n, 'confeito', 'confeitos')}` },
   'bolo-canela':     { ingredientes: ['farinha', 'ovo', 'leite'], cobertura: 'canela', enfeite: 'pau', q: 2, pedido: n => `um bolo quentinho com ${pl(n, 'pau de canela', 'paus de canela')}` },
-  biscoito:   { prod: 'biscoito', ingredientes: ['farinha', 'ovo', 'chocolate'], cobertura: 'glace', glace: 1, enfeite: 'confeito', q: 3, pedido: n => `um biscoito com ${pl(n, 'confeito', 'confeitos')}` },
+  cafe:       { prod: 'cafe', gratis: true, ingredientes: ['cafe', 'leite', 'acucar'], cobertura: 'glace', glace: 1, enfeite: 'pau', q: 1, pedido: n => `um café com espuma e ${pl(n, 'pau de canela', 'paus de canela')}` },   // pedido da Jolie; vem de graça
+  biscoito:   { prod: 'biscoito', gratis: true, ingredientes: ['farinha', 'ovo', 'chocolate'], cobertura: 'glace', glace: 1, enfeite: 'confeito', q: 3, pedido: n => `um cookie com ${pl(n, 'confeito', 'confeitos')}` },
   brigadeiro: { prod: 'brigadeiro', ingredientes: ['leite', 'chocolate', 'acucar'], cobertura: 'glace', glace: 2, enfeite: 'confeito', q: 2, pedido: n => `um brigadeiro com ${pl(n, 'confeito', 'confeitos')}` },
   sorvete:    { prod: 'sorvete', frio: true, ingredientes: ['leite', 'fruta', 'acucar'], cobertura: 'glace', glace: 0, enfeite: 'cereja', q: 1, pedido: n => `um sorvete com ${pl(n, 'cereja', 'cerejas')}` },
   panqueca:   { prod: 'panqueca', ingredientes: ['farinha', 'ovo', 'leite'], cobertura: 'canela', calda: true, enfeite: 'morango', q: 3, pedido: n => `panquecas com calda e ${pl(n, 'morango', 'morangos')}` },
@@ -68,13 +70,13 @@ const PAPEIS = ['#BFE0DC', '#F3B27A', '#CFE3A8', '#F7C9D4', '#C9B8E8', '#A9DCF2'
 function comReceita(c0, k) {                                      // o freguês com o pedido da vez
   const R = RECEITAS[k] || RECEITAS['cupcake-morango'];
   return { id: c0.id, bicho: c0.bicho, nome: c0.nome, obrigado: c0.obrigado, adesivo: c0.adesivo, chega: c0.chega, travessura: c0.travessura, distrai: c0.distrai, papel: PAPEIS[Math.max(0, CLIENTES.indexOf(c0)) % 8],
-    receita: RECEITAS[k] ? k : 'cupcake-morango', prod: R.prod, frio: R.frio, calda: R.calda, ingredientes: R.ingredientes, cobertura: R.cobertura, glace: R.glace || 0, enfeite: R.enfeite, quantos: R.q, fala: n => `${c0.oi} Quero ${R.pedido(n)}!` };
+    receita: RECEITAS[k] ? k : 'cupcake-morango', massaR: R.massa, prod: R.prod, frio: R.frio, calda: R.calda, ingredientes: R.ingredientes, cobertura: R.cobertura, glace: R.glace || 0, enfeite: R.enfeite, quantos: R.q, fala: n => `${c0.oi} Quero ${R.pedido(n)}!` };
 }
 let receitaFixa = null, ultimaReceita = null;                     // receitaFixa: só para teste
 function sortearReceita() {
   if (receitaFixa) return receitaFixa;
   if (!bolos.length) return 'cupcake-morango';                    // a primeira de todas é sempre o cupcake
-  const ks = Object.keys(RECEITAS).filter(k => !RECEITAS[k].prod || comprou(RECEITAS[k].prod)), outras = ks.filter(k => k !== ultimaReceita);
+  const ks = Object.keys(RECEITAS).filter(k => !RECEITAS[k].prod || RECEITAS[k].gratis || comprou(RECEITAS[k].prod)), outras = ks.filter(k => k !== ultimaReceita);
   const de = outras.length ? outras : ks; return de[Math.floor(Math.random() * de.length)];
 }
 const GESTOS = {
@@ -418,6 +420,7 @@ function desTigela(m) {      // m: { dentro:[], mexe:0..1, ang, colher }
     g.globalAlpha = 1 - mexe;
     if (tem('leite')) { const e = suave(en('leite')); g.fillStyle = '#FFFFFF'; g.beginPath(); bola(0, 5, 51 * e, 13 * e); g.fill(); }
     if (tem('farinha')) { const e = quica(en('farinha')); g.save(); g.translate(0, 9); g.scale(mix(.45, 1, e), e); g.translate(0, -9); g.fillStyle = '#FFF6E2'; g.strokeStyle = '#E2CDA8'; g.lineWidth = 2; g.beginPath(); g.moveTo(-44, 8); g.bezierCurveTo(-26, -14, 10, -16, 40, 8); g.bezierCurveTo(20, 18, -20, 18, -44, 8); g.fill(); g.stroke(); g.restore(); }
+    if (tem('cafe')) { const e = quica(en('cafe')); g.fillStyle = '#5B3A29'; g.beginPath(); bola(14, 5, 24 * e, 8 * e); g.fill(); }
     if (tem('acucar')) { const e = quica(en('acucar')); g.fillStyle = '#FFFFFF'; g.beginPath(); bola(-18, 6, 22 * e, 7 * e); g.fill(); }
     if (tem('chocolate')) { const e = quica(en('chocolate')); g.fillStyle = '#6B4226'; for (const [x, y] of [[-20, 2], [4, 7], [22, 1], [-4, -2]]) g.fillRect(x - 7 * e, y - 4 * e, 14 * e, 8 * e); }
     if (tem('fruta')) { const e = quica(en('fruta')); g.fillStyle = COR.morango; g.beginPath(); for (const [x, y] of [[-22, 4], [0, 8], [20, 3], [-8, -1], [10, -2]]) bola(x, y, 7 * e, 5 * e); g.fill(); }
@@ -506,7 +509,7 @@ function lugares(c) {                                            // onde ficam o
   const xs = { 1: [0], 2: [-15, 15], 3: [-21, 0, 21], 4: [-30, -10, 10, 30], 5: [-30, -15, 0, 15, 30] }[c.quantos];
   return xs.map(x => ({ x, y: altura(x, c.cobertura) - 3 }));
 }
-const docePronto = c => ({ tipo: 'papel', prod: c.prod, calda: c.calda, glace: c.glace || 0, massa: c.prod ? PROD[c.prod].massa : null, papel: c.papel, assado: 1, cob: COB_CHEIA, cobertura: c.cobertura, enfeite: c.enfeite, mor: lugares(c) });
+const docePronto = c => ({ tipo: 'papel', prod: c.prod, calda: c.calda, glace: c.glace || 0, massa: c.massaR || (c.prod ? PROD[c.prod].massa : null), papel: c.papel, assado: 1, cob: COB_CHEIA, cobertura: c.cobertura, enfeite: c.enfeite, mor: lugares(c) });
 function doceFeito(c) {                                          // o bolo como a criança fez, para o álbum
   const b = bolos.find(q => q.cliente === c.id) || {}, d = docePronto(comReceita(c, b.receita));
   d.glace = Number.isInteger(b.glace) && b.glace >= 0 && b.glace < GLACES.length ? b.glace : 0;
@@ -800,7 +803,7 @@ function novaFase(qual = vez) {
     voando: [], estrela: null, botoes: 0, estala: {},
     compacto: 0, foco: null, roubo: null, roubou: false, provou: false, feito: null,
     giro: 0, vg: 0, soltos: [], espantou: false, premio: null, entrou: {},
-    sacos: sacosDe(c), dec: loja.usa.dec, massa: c.prod ? PROD[c.prod].massa : loja.usa.massa ? MASSAS[loja.usa.massa] : null, decVoa: 0,
+    sacos: sacosDe(c), dec: loja.usa.dec, massa: c.massaR || (c.prod ? PROD[c.prod].massa : loja.usa.massa ? MASSAS[loja.usa.massa] : null), decVoa: 0,
     rolo: null, autoProx: 0, fala: null, bunX: 336, bunLado: -1, servir: null, glaceBun: false, ja: entregue(c0), pressa: 0, assaAnim: null,
     dist: 0, distOn: false, vezesDist: 0, tempo: 0, desafio: vez === desafioDoDia() && desafioAberto()
   };
@@ -871,7 +874,7 @@ function porIngrediente() {
   const tipo = F.cliente.ingredientes[F.ing], v = F.ingV, a = { x: v.x, y: v.y };
   som.pop(); estalo('tigela');
   anima(.22, p => { v.x = mix(a.x, TIGELA.x + (tipo === 'ovo' ? 0 : 30), suave(p)); v.y = mix(a.y, TIGELA.y - 74, suave(p)) - Math.sin(p * Math.PI) * 20; v.giro = tipo === 'ovo' ? 0 : -1.9 * suave(p); v.e = mix(1, .72, p); }, () => {
-    const cor = { farinha: ['#FFFFFF', '#FFF3DC'], ovo: ['#FFB92E'], leite: ['#FFFFFF', '#F3F8FC'], chocolate: ['#6B4226', '#8A5636'], fruta: ['#E0503F', '#F28BA3'], acucar: ['#FFFFFF', '#EAF2F7'] }[tipo];
+    const cor = { farinha: ['#FFFFFF', '#FFF3DC'], ovo: ['#FFB92E'], leite: ['#FFFFFF', '#F3F8FC'], chocolate: ['#6B4226', '#8A5636'], cafe: ['#6B4226', '#4A2C1A'], fruta: ['#E0503F', '#F28BA3'], acucar: ['#FFFFFF', '#EAF2F7'] }[tipo];
     if (tipo === 'ovo') { F.caindo = { t: 0 }; som.tch(); anima(.35, p => { F.caindo = { t: p }; }, () => { F.caindo = null; }); v.quebrou = true; }
     anima(.55, p => { if (tipo !== 'ovo') solta(tipo === 'leite' ? 3 : 2, TIGELA.x + 4, TIGELA.y - 62, cor, { dir: Math.PI / 2, leque: .3, vel: 120, g: 320, vida: .32, r: tipo === 'leite' ? 5 : 4, area: 12 }); });
     depois(.32, () => { F.dentro.push(tipo); anima(.7, p => { F.entrou[tipo] = p; }); F.luz = F.dentro.length; estalo('tigela'); som.respingo(); solta(8, TIGELA.x, TIGELA.y, cor, { dir: -Math.PI / 2, leque: 2, vel: 110, vida: .4 }); });
@@ -920,7 +923,7 @@ function fimDaMistura() {
   anima(.4, p => { F.tigelaVaza = p; }, () => { F.dentro = []; });
 }
 // Cada produto tem o seu passo antes do forno ou da geladeira: rolo (biscoito), panela (brigadeiro), bolas na casquinha (sorvete), frigideira (panqueca), liquidificador (suco).
-const EXTRA = { biscoito: 'rolo', brigadeiro: 'panela', sorvete: 'bolas', panqueca: 'frigideira', suco: 'liqui' };
+const EXTRA = { cafe: 'coador', biscoito: 'rolo', brigadeiro: 'panela', sorvete: 'bolas', panqueca: 'frigideira', suco: 'liqui' };
 function fimExtra() {
   const q = F.rolo; if (!q || q.fim) return;
   q.fim = true; q.dedo = null; som.plim(); bun.faz('ri', .6); solta(12, FORMA.x, FORMA.y - 40, ['#FFFFFF', COR.dica], { vel: 120, vida: .55, tipo: 'estrela' });
@@ -976,6 +979,16 @@ function desExtra() {
     const co = () => { g.moveTo(cx - 24, y - 52); g.lineTo(cx + 24, y - 52); g.lineTo(cx + 8, y - 2); g.lineTo(cx - 8, y - 2); g.closePath(); };
     peca(luz('#E2B36B', cx - 24, cx + 24, .12), co); g.save(); g.beginPath(); co(); g.clip(); g.strokeStyle = '#C48E45'; g.lineWidth = 1.6; g.beginPath(); for (let i = -6; i <= 6; i++) { g.moveTo(cx + i * 9 - 16, y - 52); g.lineTo(cx + i * 9 + 12, y - 2); g.moveTo(cx + i * 9 + 16, y - 52); g.lineTo(cx + i * 9 - 12, y - 2); } g.stroke(); g.restore(); peca(null, co);
     if (q.voa > 0) { const v = suave(q.voa); bola_(mix(x - 60, cx, v), mix(y - 48, y - 62 - q.n * 26, v) - Math.sin(q.voa * Math.PI) * 60, cs[q.n % 3]); }
+  } else if (t === 'coador') {                                    // a chaleira despeja, o café passa no coador e a xícara enche
+    const nivel = (q.n + (q.voa > .35 ? (q.voa - .35) / .65 : 0)) / 3;
+    em(x + 10, y, 1, 0, () => { BASES.cafe({ massa: 'rgba(0,0,0,0)' }); g.save(); g.beginPath(); g.moveTo(-36, -52); g.lineTo(36, -52); g.quadraticCurveTo(34, -8, 20, -5); g.lineTo(-20, -5); g.quadraticCurveTo(-34, -8, -36, -52); g.clip(); g.fillStyle = '#FFFFFF'; g.fillRect(-40, -56, 80, 52); g.fillStyle = cor; g.fillRect(-40, -6 - nivel * 44, 80, 50); g.restore(); });
+    g.strokeStyle = '#8E99A5'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + 56, y + 2); g.lineTo(x + 56, y - 92); g.lineTo(x + 34, y - 92); g.stroke();
+    const co = () => { g.moveTo(x - 18, y - 104); g.lineTo(x + 38, y - 104); g.lineTo(x + 16, y - 66); g.lineTo(x + 4, y - 66); g.closePath(); };
+    peca(luz('#FFF6E9', x - 18, x + 38, .1), co); g.fillStyle = '#5B3A29'; g.beginPath(); bola(x + 10, y - 104, 24, 5); g.fill();
+    if (q.voa > .3 || q.n) { g.fillStyle = cor; for (let i = 0; i < 3; i++) { const u = (relogio * 1.8 + i / 3) % 1; g.globalAlpha = some * (q.voa > 0 ? 1 : .35); g.beginPath(); bola(x + 10, y - 64 + u * 16, 2.4, 3.4); g.fill(); } g.globalAlpha = some; }
+    const inc = Math.sin(q.voa * Math.PI);                         // chaleira
+    em(x - 70, y - 104 - inc * 12, 1, inc * .7, () => { peca(luz('#E8607A', -24, 24, .14), () => caixa(-24, -18, 48, 38, 12)); peca('#C4435E', () => caixa(-10, -26, 20, 10, 4)); g.strokeStyle = '#C4435E'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(22, -4); g.lineTo(42, -16); g.stroke(); g.beginPath(); g.arc(-26, 0, 13, 1.2, 5.1); g.stroke(); });
+    if (q.voa > .2 && q.voa < .85) { g.strokeStyle = 'rgba(190,225,245,.9)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 30, y - 124); g.quadraticCurveTo(x - 6, y - 128, x + 6, y - 106); g.stroke(); }
   } else if (t === 'frigideira') {
     fogo();
     for (let i = 0; i < q.n; i++) peca(luz('#D99A55', x - 110, x - 50, .14), () => caixa(x - 112, y - 12 - i * 11, 60, 12, 6));
@@ -1799,7 +1812,7 @@ const ITENS = [
   { id: 'cereja', aba: 2, preco: 60, grupo: 'dec' }, { id: 'granulado', aba: 2, preco: 70, grupo: 'dec' }, { id: 'confeitos', aba: 2, preco: 90, grupo: 'dec' }, { id: 'velinha', aba: 2, preco: 110, grupo: 'dec' },
   { id: 'gAzul', aba: 2, preco: 80, grupo: 'glace' }, { id: 'gVerde', aba: 2, preco: 80, grupo: 'glace' }, { id: 'gChoc', aba: 2, preco: 100, grupo: 'glace' }, { id: 'gMorango', aba: 2, preco: 100, grupo: 'glace' },
   { id: 'mChoc', aba: 2, preco: 130, grupo: 'massa' }, { id: 'mCenoura', aba: 2, preco: 150, grupo: 'massa' }, { id: 'mVermelha', aba: 2, preco: 170, grupo: 'massa' },
-  { id: 'biscoito', aba: 4, preco: 200 }, { id: 'brigadeiro', aba: 4, preco: 350 }, { id: 'sorvete', aba: 4, preco: 500 }, { id: 'panqueca', aba: 4, preco: 700 }, { id: 'suco', aba: 4, preco: 900 },
+  { id: 'brigadeiro', aba: 4, preco: 350 }, { id: 'sorvete', aba: 4, preco: 500 }, { id: 'panqueca', aba: 4, preco: 700 }, { id: 'suco', aba: 4, preco: 900 },
   { id: 'quadro', aba: 3, preco: 80 }, { id: 'papel', aba: 3, preco: 90 }, { id: 'cortina', aba: 3, preco: 110 }, { id: 'piso', aba: 3, preco: 130 }, { id: 'luminaria', aba: 3, preco: 160 }
 ];
 const ITEM = Object.fromEntries(ITENS.map(i => [i.id, i]));
@@ -1807,11 +1820,13 @@ let loja;
 function lerLoja() {
   loja = guarda.ler('loja', null);
   const l = loja && typeof loja === 'object' ? loja : {}, u = l.usa && typeof l.usa === 'object' ? l.usa : {};
+  const devolve = Array.isArray(l.tem) && l.tem.includes('biscoito'); if (devolve) { moedas += 200; moedasVistas = moedas; guarda.por('moedas', moedas); }   // o cookie passou a ser de graça: devolve o que custou
   const tem = [...new Set(Array.isArray(l.tem) ? l.tem.filter(i => ITEM[i]) : [])];
   const do_ = (v, grupo) => typeof v === 'string' && tem.includes(v) && ITEM[v].grupo === grupo ? v : null;
   const roupa = r => { const o = {}; for (const s of ['cab', 'olho', 'pesc', 'peito']) { const v = r && r[s]; o[s] = typeof v === 'string' && tem.includes(v) && ITEM[v].slot === s ? v : null; } return o; };
   const deco = {}; for (const i of ITENS) if (i.aba === 3 && u.deco && u.deco[i.id] && tem.includes(i.id)) deco[i.id] = true;
   loja = { tem, usa: { bun: roupa(u.bun), unicorcio: roupa(u.unicorcio), glace: do_(u.glace, 'glace'), dec: do_(u.dec, 'dec'), massa: do_(u.massa, 'massa'), deco } };
+  if (devolve) guarda.por('loja', loja);                           // grava já sem o cookie, para devolver uma vez só
 }
 lerLoja();
 const comprou = id => loja.tem.includes(id);
@@ -2117,8 +2132,15 @@ function desLoja() {
 
 // ───────────── Produtos novos, perfis, placar e desafio do dia ─────────────
 // Cada produto segue os mesmos três passos (misturar, forno ou geladeira, enfeitar) com outra base e outro pedido.
-const PROD = { biscoito: { massa: '#B9824A' }, brigadeiro: { massa: '#5B3A29' }, sorvete: { massa: '#F4B6C6' }, panqueca: { massa: null }, suco: { massa: '#F28BA3' } };
+const PROD = { cafe: { massa: '#7A4E2D' }, biscoito: { massa: '#B9824A' }, brigadeiro: { massa: '#5B3A29' }, sorvete: { massa: '#F4B6C6' }, panqueca: { massa: null }, suco: { massa: '#F28BA3' } };
 const BASES = {
+  cafe(b) {                                                       // xícara com pires
+    g.fillStyle = '#FFFFFF'; g.strokeStyle = tom('#FFFFFF', -.2); g.lineWidth = 2.2; g.beginPath(); bola(0, -2, 50, 7); g.fill(); g.stroke();
+    g.strokeStyle = '#E9EEF3'; g.lineWidth = 9; g.beginPath(); g.arc(38, -30, 13, -1.3, 1.5); g.stroke(); g.strokeStyle = tom('#FFFFFF', -.2); g.lineWidth = 2; g.beginPath(); g.arc(38, -30, 17.5, -1.25, 1.45); g.stroke();
+    const f = () => { g.moveTo(-38, -52); g.lineTo(38, -52); g.quadraticCurveTo(36, -8, 20, -4); g.lineTo(-20, -4); g.quadraticCurveTo(-36, -8, -38, -52); };
+    peca(luz('#FFFFFF', -38, 38, .1), f); g.strokeStyle = COR.rosa; g.lineWidth = 4; g.beginPath(); g.moveTo(-33, -24); g.quadraticCurveTo(0, -16, 33, -24); g.stroke();
+    peca(b.massa || '#7A4E2D', () => bola(0, -52, 37, 7), 2);
+  },
   biscoito() { peca(luz('#C98F52', -44, 44, .14), () => bola(0, -36, 45, 34)); g.fillStyle = '#6B4226'; g.beginPath(); for (const [x, y] of [[-26, -30], [22, -22], [-6, -14], [30, -40], [-32, -46], [6, -34]]) bola(x, y, 4, 3.4); g.fill(); },
   brigadeiro() {
     peca(luz('#5B3A29', -40, 40, .16), () => bola(0, -40, 41, 37)); g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); bola(-14, -56, 12, 6); g.fill();
@@ -2140,6 +2162,7 @@ const BASES = {
 };
 DES.chocolate = () => { peca(luz('#6B4226', -30, 30, .14), () => caixa(-30, -40, 60, 78, 8)); g.strokeStyle = '#4E2E18'; g.lineWidth = 2; g.beginPath(); for (const x of [-10, 10]) { g.moveTo(x, -40); g.lineTo(x, 10); } for (const y of [-23, -6]) { g.moveTo(-30, y); g.lineTo(30, y); } g.stroke(); peca('#F2A0B5', () => caixa(-32, 10, 64, 30, 6)); };
 DES.fruta = () => { for (const [x, y, a] of [[-16, -8, -.3], [16, -8, .3], [0, -18, 0], [-6, -32, -.2], [10, -30, .25]]) em(x, y, 1, a, () => desMorango(13)); peca(luz(COR.louca, -36, 36, .1), () => { g.moveTo(-36, 0); g.bezierCurveTo(-34, 30, -20, 40, -14, 42); g.lineTo(14, 42); g.bezierCurveTo(20, 40, 34, 30, 36, 0); g.closePath(); }); g.strokeStyle = COR.rosa; g.lineWidth = 4; g.beginPath(); g.moveTo(-30, 14); g.quadraticCurveTo(0, 21, 30, 14); g.stroke(); };
+DES.cafe = () => { peca(luz('#8A5636', -30, 30, .14), () => caixa(-30, -30, 60, 72, 8)); peca('#6B4226', () => caixa(-30, -44, 60, 18, 6)); peca('#FFF6E9', () => bola(0, 8, 17, 20), 2); g.fillStyle = '#5B3A29'; g.beginPath(); bola(0, 8, 9, 12); g.fill(); g.strokeStyle = '#FFF6E9'; g.lineWidth = 2; g.beginPath(); g.moveTo(-2, -3); g.quadraticCurveTo(4, 8, -2, 19); g.stroke(); };
 DES.acucar = () => { peca(luz('#FFFFFF', -28, 28, .08), () => caixa(-28, -34, 56, 76, 8)); g.fillStyle = '#8FB9D6'; g.fillRect(-27, -8, 54, 28); g.fillStyle = '#FFFFFF'; for (const [x, y] of [[-12, -2], [2, -4], [10, 4], [-4, 6]]) g.fillRect(x, y, 8, 8); peca('#E7EEF3', () => caixa(-22, -44, 44, 13, 5)); };
 function desFloco(a) {
   if (a <= 0) { peca('#59636F', () => bola(0, 0, 6), 2); return; }
@@ -2264,7 +2287,7 @@ function desFala() {
   });
 }
 // Atualização: o jogo olha de vez em quando se saiu versão nova e mostra um presente. Só troca quando a criança toca, nunca no meio de um bolo.
-const VERSAO = 12, BT_NOVA = { x: 24, y: 148, w: 56, h: 56 };
+const VERSAO = 13, BT_NOVA = { x: 24, y: 148, w: 56, h: 56 };
 let temNova = false;
 function olharVersao() { try { fetch('versao.json?' + Date.now(), { cache: 'no-store' }).then(q => q.ok ? q.json() : null).then(j => { if (j && +j.v > VERSAO) temNova = true; }).catch(() => {}); } catch { /* sem rede: segue */ } }
 olharVersao(); setInterval(olharVersao, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) olharVersao(); });

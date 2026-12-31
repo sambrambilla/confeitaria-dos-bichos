@@ -49,3 +49,9 @@ Rodada medida com robô: de 40 s para 22 s. Tocar no forno aviva o fogo e adiant
 - Passo antes do forno ou da geladeira (`EXTRA`, estado em `F.rolo`): brigadeiro mexe a panela em círculo (ou 7 toques); suco gira o liquidificador (ou 7 toques); sorvete empilha 3 bolas na casquinha, uma por toque, e a torre balança; panqueca vira 3 no ar, uma por toque, e empilha.
 - Botão de atualizar sempre na tela (abaixo do perfil): dois toques recarregam buscando tudo de novo na rede. Com versão nova no ar ele vira o presente piscando, de um toque.
 - Conserto: os três quadrinhos do pedido ficavam com o desenho do pedido anterior quando o mesmo freguês voltava com outra receita.
+
+## Versão 13 (31/12): café, cookie e cupcake de chocolate de graça (pedidos da Jolie)
+- Café: pó, leite e açúcar; mexer; passar o café (três toques: a chaleira despeja, pinga do coador, a xícara enche); esquentar; espuma e pau de canela.
+- Cookie (era o biscoito de 200 moedas): agora de graça, com rolo e forminha. Quem tinha comprado recebe as 200 de volta, uma vez.
+- Cupcake de chocolate: receita nova de graça.
+- De graça desde o começo: cupcake de morango, cupcake de chocolate, bolo de canela, café e cookie. Na loja: brigadeiro 350, sorvete 500, panqueca 700, suco 900.
