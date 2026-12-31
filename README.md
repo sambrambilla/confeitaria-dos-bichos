@@ -55,3 +55,6 @@ Rodada medida com robô: de 40 s para 22 s. Tocar no forno aviva o fogo e adiant
 - Cookie (era o biscoito de 200 moedas): agora de graça, com rolo e forminha. Quem tinha comprado recebe as 200 de volta, uma vez.
 - Cupcake de chocolate: receita nova de graça.
 - De graça desde o começo: cupcake de morango, cupcake de chocolate, bolo de canela, café e cookie. Na loja: brigadeiro 350, sorvete 500, panqueca 700, suco 900.
+
+## Versão 14 (31/12): todas as receitas de graça
+As nove receitas entram no sorteio desde o começo, sem comprar: cupcake de morango, cupcake de chocolate, bolo de canela, café, cookie, brigadeiro, sorvete, panqueca e suco. A aba de receitas saiu da loja; quem tinha comprado alguma recebe as moedas de volta, uma vez. A loja ficou com vestir, cozinha, sabores e enfeites, e decoração.

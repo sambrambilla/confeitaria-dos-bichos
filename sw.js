@@ -1,6 +1,6 @@
 // Confeitaria dos Bichos: funciona sem internet depois da primeira visita.
 // Código: tenta a rede e guarda; sem rede, usa o guardado. Imagens: usa o guardado e só busca o que falta.
-const VERSAO = 'confeitaria-v13';
+const VERSAO = 'confeitaria-v14';
 const BASE = ['./', 'index.html', 'estilo.css', 'jogo.js'];
 
 self.addEventListener('install', e => {

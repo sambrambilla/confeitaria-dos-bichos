@@ -76,7 +76,7 @@ let receitaFixa = null, ultimaReceita = null;                     // receitaFixa
 function sortearReceita() {
   if (receitaFixa) return receitaFixa;
   if (!bolos.length) return 'cupcake-morango';                    // a primeira de todas é sempre o cupcake
-  const ks = Object.keys(RECEITAS).filter(k => !RECEITAS[k].prod || RECEITAS[k].gratis || comprou(RECEITAS[k].prod)), outras = ks.filter(k => k !== ultimaReceita);
+  const ks = Object.keys(RECEITAS).filter(k => true), outras = ks.filter(k => k !== ultimaReceita);
   const de = outras.length ? outras : ks; return de[Math.floor(Math.random() * de.length)];
 }
 const GESTOS = {
@@ -1812,7 +1812,6 @@ const ITENS = [
   { id: 'cereja', aba: 2, preco: 60, grupo: 'dec' }, { id: 'granulado', aba: 2, preco: 70, grupo: 'dec' }, { id: 'confeitos', aba: 2, preco: 90, grupo: 'dec' }, { id: 'velinha', aba: 2, preco: 110, grupo: 'dec' },
   { id: 'gAzul', aba: 2, preco: 80, grupo: 'glace' }, { id: 'gVerde', aba: 2, preco: 80, grupo: 'glace' }, { id: 'gChoc', aba: 2, preco: 100, grupo: 'glace' }, { id: 'gMorango', aba: 2, preco: 100, grupo: 'glace' },
   { id: 'mChoc', aba: 2, preco: 130, grupo: 'massa' }, { id: 'mCenoura', aba: 2, preco: 150, grupo: 'massa' }, { id: 'mVermelha', aba: 2, preco: 170, grupo: 'massa' },
-  { id: 'brigadeiro', aba: 4, preco: 350 }, { id: 'sorvete', aba: 4, preco: 500 }, { id: 'panqueca', aba: 4, preco: 700 }, { id: 'suco', aba: 4, preco: 900 },
   { id: 'quadro', aba: 3, preco: 80 }, { id: 'papel', aba: 3, preco: 90 }, { id: 'cortina', aba: 3, preco: 110 }, { id: 'piso', aba: 3, preco: 130 }, { id: 'luminaria', aba: 3, preco: 160 }
 ];
 const ITEM = Object.fromEntries(ITENS.map(i => [i.id, i]));
@@ -1820,7 +1819,8 @@ let loja;
 function lerLoja() {
   loja = guarda.ler('loja', null);
   const l = loja && typeof loja === 'object' ? loja : {}, u = l.usa && typeof l.usa === 'object' ? l.usa : {};
-  const devolve = Array.isArray(l.tem) && l.tem.includes('biscoito'); if (devolve) { moedas += 200; moedasVistas = moedas; guarda.por('moedas', moedas); }   // o cookie passou a ser de graça: devolve o que custou
+  const pagou = { biscoito: 200, brigadeiro: 350, sorvete: 500, panqueca: 700, suco: 900 }, volta = (Array.isArray(l.tem) ? [...new Set(l.tem)] : []).reduce((t, i) => t + (pagou[i] || 0), 0), devolve = volta > 0;
+  if (devolve) { moedas += volta; moedasVistas = moedas; guarda.por('moedas', moedas); }   // as receitas passaram a ser de graça: devolve o que custaram   // o cookie passou a ser de graça: devolve o que custou
   const tem = [...new Set(Array.isArray(l.tem) ? l.tem.filter(i => ITEM[i]) : [])];
   const do_ = (v, grupo) => typeof v === 'string' && tem.includes(v) && ITEM[v].grupo === grupo ? v : null;
   const roupa = r => { const o = {}; for (const s of ['cab', 'olho', 'pesc', 'peito']) { const v = r && r[s]; o[s] = typeof v === 'string' && tem.includes(v) && ITEM[v].slot === s ? v : null; } return o; };
@@ -1986,7 +1986,7 @@ function porDec() {                                               // um toque no
 
 // ── a tela da loja ──
 const BT_LOJA = { x: 764, y: 84, w: 56, h: 56 };
-const ABAS = [0, 1, 2, 3, 4].map(i => ({ x: 28, y: 84 + i * 60, w: 54, h: 54 }));
+const ABAS = [0, 1, 2, 3].map(i => ({ x: 28, y: 84 + i * 60, w: 54, h: 54 }));
 const COFRE_L = { x: 150, y: 16, w: 96, h: 36 };
 const PAINEL = { x: 104, y: 62, w: 188, h: 314 };
 const cartao = n => ({ x: 304 + (n % 4) * 132, y: 16 + Math.floor(n / 4) * 120, w: 124, h: 112 });
@@ -2287,7 +2287,7 @@ function desFala() {
   });
 }
 // Atualização: o jogo olha de vez em quando se saiu versão nova e mostra um presente. Só troca quando a criança toca, nunca no meio de um bolo.
-const VERSAO = 13, BT_NOVA = { x: 24, y: 148, w: 56, h: 56 };
+const VERSAO = 14, BT_NOVA = { x: 24, y: 148, w: 56, h: 56 };
 let temNova = false;
 function olharVersao() { try { fetch('versao.json?' + Date.now(), { cache: 'no-store' }).then(q => q.ok ? q.json() : null).then(j => { if (j && +j.v > VERSAO) temNova = true; }).catch(() => {}); } catch { /* sem rede: segue */ } }
 olharVersao(); setInterval(olharVersao, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) olharVersao(); });
