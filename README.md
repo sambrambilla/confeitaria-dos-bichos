@@ -28,3 +28,8 @@ Rodada medida com robô: de 40 s para 22 s. Tocar no forno aviva o fogo e adiant
 
 ## Versão 8 (30/12): aviso de atualização
 `versao.json` ({"v":N}) e `VERSAO` em `js/jogo.js` andam juntos. O jogo consulta o arquivo ao abrir, a cada 2 min e ao voltar para a aba; se o número for maior, aparece um presente piscando (só entre um bolo e outro). O toque recarrega. A CADA VERSÃO NOVA: subir os dois números.
+
+## Versão 9 (31/12): poses novas e arquivos na raiz
+- Tudo na raiz, como no repositório: index.html, estilo.css, jogo.js, sw.js, versao.json e um PNG por bicho e pose (`<bicho>-<pose>.png`). Não há mais pastas css/, js/ nem assets/.
+- Poses ligadas: bun-espirro (farinha entra), bun-ovo (ovo entra), bun-leite (leite entra), bun-lingua (fim da mistura), bun-sujo-glace (glacê rosa ou morango respinga, fica até o fim da fase), unicorcio-comemorando (festa), unicorcio-piscando (piscadela a cada 7 a 10 s e ao toque), unicorcio-base de perninhas no lugar da antiga.
+- PARA PUBLICAR: copiar TODOS os arquivos do zip para a raiz do repositório, por cima. sw.js e versao.json são novos e precisam ir junto.

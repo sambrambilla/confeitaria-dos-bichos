@@ -39,9 +39,11 @@ const FICHAS = {
   noodle:    { larg: 92,  alt: 152, caixa: [111, 5, 400, 506],  boca: [-.15, .7],
     poses: { base: [270, 506, 1], piscando: [283, 491, 1.037], comemorando: [296, 497, 1.039], careta: [303, 490, 1.04], comendo: [292, 503, 1.014] } },
   bun:       { larg: 92,  alt: 132, caixa: [78, 7, 432, 506],   boca: [.1, .8], olhos: [140, 9, 369, 160],
-    poses: { base: [255, 506, 1], piscando: [259, 489, 1.131], ombros: [262, 495, 1.09], rindo: [263, 489, 1.12], sujo: [257, 485, 1.119] } },
-  unicorcio: { larg: 97,  alt: 144, caixa: [86, 5, 427, 507],   boca: [.4, .45],
-    poses: { base: [245, 507, 1], continencia: [282, 505, 1.006], desfile: [229, 495, 1.039] } },
+    poses: { base: [255, 506, 1], piscando: [259, 489, 1.131], ombros: [262, 495, 1.09], rindo: [263, 489, 1.12], sujo: [257, 485, 1.119],
+             espirro: [252, 506, 1], ovo: [257, 503, 1], leite: [254, 506, 1], lingua: [253, 506, 1], 'sujo-glace': [252, 507, 1] } },
+  // Unicórsio: só a família de perninhas. A pose piscando dele tem outro corpo, então entra como piscadela (gesto), não como troca de 100 ms.
+  unicorcio: { larg: 97,  alt: 144, caixa: [92, 6, 420, 500],   boca: [.4, .45], piscadela: true,
+    poses: { base: [262, 500, 1], continencia: [282, 505, 1], desfile: [229, 495, 1], piscando: [226, 497, 1], comemorando: [242, 495, 1] } },
   raposa:    { larg: 110, alt: 146, caixa: [67, 33, 440, 488],  boca: [.21, .62], poses: { base: [263, 488, 1] } },
   lagartixa: { larg: 104, alt: 142, caixa: [84, 27, 403, 462],  boca: [.3, .68],  poses: { base: [183, 462, 1] } },
   // espelho: o desenho olha para a direita e o freguês fica virado para a cozinha
@@ -54,8 +56,8 @@ const FICHAS = {
 // Reação -> [pose, movimento]. Sem a pose na pasta, fica na base. Expressão nunca é deformação.
 const GESTOS = {
   estica: ['careta', 'pulo'], pula: [null, 'pulo'], morde: ['comendo', null], mastiga: ['careta', null], engole: [null, null],
-  barriga: [null, 'pop'], danca: ['comemorando', 'danca'], ombros: ['ombros', null], espirro: ['piscando', 'tranco'], cuidado: ['piscando', null],
-  derrama: ['ombros', null], ri: ['rindo', 'risada'], fecha: ['ombros', 'forno'], lambe: ['sujo', 'pulo'], continencia: ['continencia', null],
+  barriga: [null, 'pop'], danca: ['comemorando', 'danca'], ombros: ['ombros', null], espirro: ['espirro', 'tranco'], cuidado: ['ovo', null], pisca: ['piscando', 'pulo'],
+  derrama: ['leite', null], ri: ['rindo', 'risada'], fecha: ['ombros', 'forno'], lambe: ['lingua', 'pulo'], continencia: ['continencia', null],
   boceja: [null, 'suspiro'], espreita: ['careta', null]
 };
 
@@ -241,7 +243,7 @@ function carregarPose(id, pose) {
     const im = new Image(), fim = v => { if (v) { imagens[id + '/' + pose] = { im, menor: null, tam: 0 }; soOsOlhos(id); } else faltamImagens++; ok(); };
     im.onload = () => (im.decode ? im.decode() : Promise.resolve()).then(() => fim(1), () => fim(1));
     im.onerror = () => fim(0);
-    im.src = `assets/personagens/${id}/${pose}.png`;
+    im.src = `${id}-${pose}.png`;                                    // tudo na raiz, um PNG por bicho e pose
   });
 }
 // A pose de olhos fechados do Bun tem outro corpo, e trocar a imagem inteira fazia ele inflar.
@@ -291,18 +293,18 @@ class Bicho {
   }
   tem(p) { return p && imagens[this.id + '/' + p]; }
   faz(nome, dur = .6) { this.gesto = { nome, t: 0, dur }; }
-  repouso() { return this.id === 'bun' && F && F.sujo && this.tem('sujo') ? 'sujo' : 'base'; }
+  repouso() { return this.id !== 'bun' || !F ? 'base' : F.glaceBun && this.tem('sujo-glace') ? 'sujo-glace' : F.sujo && this.tem('sujo') ? 'sujo' : 'base'; }
   pose() {
     const q = this.gesto && GESTOS[this.gesto.nome][0];
     if (this.tem(q)) return q;
-    if (this.marcha && this.tem('desfile')) return Math.floor(relogio * 6) % 2 ? 'desfile' : 'base';
+    if (this.marcha && this.tem('desfile')) return 'desfile';       // a base nova é de frente: o passo fica só na pose de desfile, com o balanço do corpo
     const r = this.repouso();
-    return this.pisca > 0 && r === 'base' && this.tem('piscando') ? 'piscando' : r;
+    return this.pisca > 0 && r === 'base' && !this.f.piscadela && this.tem('piscando') ? 'piscando' : r;
   }
   anda(dt) {
     if (this.gesto && (this.gesto.t += dt) >= this.gesto.dur) this.gesto = null;
     this.ladoV += (this.lado - this.ladoV) * Math.min(1, dt * 14);   // vira de lado como uma folha, sem estalo
-    if (this.pisca > 0) this.pisca -= dt; else if ((this.proxPisca -= dt) <= 0) { this.pisca = .1; this.proxPisca = 4 + Math.random() * 3; }
+    if (this.pisca > 0) this.pisca -= dt; else if ((this.proxPisca -= dt) <= 0) { this.proxPisca = 4 + Math.random() * 3; if (!this.f.piscadela) this.pisca = .1; else if (!this.gesto && !this.marcha && this.tem('piscando')) { this.faz('pisca', .5); this.proxPisca += 3; } }
     const p = this.pose();
     if (p !== this.atual) {
       const seca = p === 'piscando' || this.atual === 'piscando' || p === 'desfile' || this.atual === 'desfile';
@@ -772,7 +774,7 @@ function novaFase(qual = vez) {
     compacto: 0, foco: null, roubo: null, roubou: false, provou: false, feito: null,
     giro: 0, vg: 0, soltos: [], espantou: false, premio: null, entrou: {},
     sacos: sacosDe(c), dec: loja.usa.dec, massa: c.prod ? PROD[c.prod].massa : loja.usa.massa ? MASSAS[loja.usa.massa] : null, decVoa: 0,
-    ja: entregue(c0), pressa: 0, assaAnim: null,
+    glaceBun: false, ja: entregue(c0), pressa: 0, assaAnim: null,
     dist: 0, distOn: false, vezesDist: 0, tempo: 0, desafio: vez === desafioDoDia() && desafioAberto()
   };
   for (const b of [bun, uni, cli]) { b.x = b.casa.x; b.y = b.casa.y; b.lado = b.ladoV = 1; b.gesto = null; b.marcha = false; b.esc = 1; b.giro = 0; b.visivel = true; b.antes = null; }
@@ -976,6 +978,10 @@ const somCobrir = () => F.cliente.cobertura === 'canela' ? som.polvilha() : som.
 function cobrirTudo() {
   if (F.cobriu) return;
   F.cobriu = true; F.parado = 0;
+  if (F.cliente.cobertura === 'glace' && [0, 5].includes(F.bolo.glace || 0)) depois(.25, () => {     // o glacê rosa respinga no Bun
+    const n = bun.ponto(.05, .6); solta(14, F.bolo.x - 30, F.bolo.y - 70, [COR.rosa, '#FFFFFF'], { dir: Math.PI * 1.1, leque: .5, vel: 330, g: 300, vida: .5, r: 4.5 });
+    depois(.3, () => { F.glaceBun = true; bun.faz('pula', .4); som.pop(); solta(8, n.x, n.y, [COR.rosa, '#FFFFFF'], { vel: 80, vida: .4, r: 3.5 }); });
+  });
   const c = F.bolo.cob, de = c.slice();
   anima(.3, p => { for (let i = 0; i < c.length; i++) c[i] = mix(de[i], 1, quica(p)); });
   for (let i = 0; i < 5; i++) gota(i);
@@ -1132,7 +1138,7 @@ function festejar() {
   F.foco = null;
   cli.faz('barriga', .45); som.pop();
   const c = cli.ponto(0, .25); solta(10, c.x, c.y, ['#FFFFFF', COR.dica], { vel: 120, vida: .45 });
-  depois(.45, () => { cli.faz('danca', 1); som.danca(); bun.faz('ri', 1); uni.faz('pula', .5); confete(26); });
+  depois(.45, () => { cli.faz('danca', 1); som.danca(); bun.faz('ri', 1); uni.faz('danca', 1); confete(26); });
   const lugar = ADESIVOS[vez];
   depois(1.5, () => {
     F.estado = 'adesivo'; som.tada();
@@ -1514,7 +1520,7 @@ function desceu(p, id) {
   if (F.distOn && Math.abs(p.x - cli.x) < 56 && p.y < cli.y + 10 && p.y > cli.y - cli.h - 10) { acalmar(); return; }
   if (noBicho(p, cli)) { const livre = !['entrega', 'adesivo', 'chegada'].includes(e); if (F.dorme) { F.espantou = true; acordarCliente(); return; } if (livre) cli.faz(e === 'fim' ? 'danca' : 'estica', .9); if (e === 'fim') som.danca(); else som.volta(); solta(4, p.x, p.y, ['#FFFFFF'], { vel: 70, vida: .35 }); return; }
   if (noBicho(p, bun)) { if (!bun.gesto) bun.faz('ombros', .6); som.passo(); solta(4, p.x, p.y, ['#FFFFFF'], { vel: 70, vida: .35 }); return; }
-  if (noBicho(p, uni)) { if (e !== 'entrega') uni.faz('continencia', .8); som.passo(); solta(4, p.x, p.y, ['#FFFFFF'], { vel: 70, vida: .35 }); return; }
+  if (noBicho(p, uni)) { if (e !== 'entrega') uni.faz(Math.random() < .5 ? 'continencia' : 'pisca', .8); som.passo(); solta(4, p.x, p.y, ['#FFFFFF'], { vel: 70, vida: .35 }); return; }
   if (noBotao(p, FORNO, 0)) { estalo('forno'); som.passo(); return; }
   if (noTigela(p)) { estalo('tigela'); som.passo(); return; }
   som.toque(); solta(6, p.x, p.y, [COR.dica, '#FFFFFF', COR.rosa], { vel: 80, g: 40, vida: .45, tipo: 'estrela', r: 3 });
@@ -1630,19 +1636,24 @@ const podeComprar = () => ITENS.some(i => !comprou(i.id) && i.preco <= moedas);
 
 // Roupas: desenhadas em pixels da imagem do bicho, presas a um ponto do corpo em cada pose.
 // [x, y, giro, escala, distância entre os olhos, tamanho da segunda lente]
-const ANCORAS = {
-  bun: {
-    base:   { cab: [254, 36, 0, 1],     olho: [277, 86, -.04, 1, 107, 1], pesc: [280, 214, 0, .92],    peito: [262, 306, 0, 1] },
-    ombros: { cab: [246, 46, -.26, 1],  olho: [259, 119, -.38, 1, 98, 1], pesc: [276, 226, -.1, .92],  peito: [270, 318, 0, .96] },
-    rindo:  { cab: [234, 44, -.14, 1],  olho: [243, 98, -.2, 1, 100, 1],  pesc: [244, 232, -.05, .92], peito: [238, 312, 0, .96] },
-    sujo:   { cab: [272, 52, .06, 1],   olho: [280, 131, .07, 1, 92, 1],  pesc: [280, 238, 0, .92],    peito: [276, 318, 0, 1] }
-  },
-  unicorcio: {
-    base:        { cab: [196, 116, -.34, .78], olho: [293, 190, -.03, 1, 92, .62], pesc: [296, 306, .12, .85], peito: [258, 396, 0, .74] },
-    continencia: { cab: [208, 104, -.34, .78], olho: [296, 169, -.03, 1, 90, .62], pesc: [308, 276, .12, .85], peito: [284, 376, 0, .74] },
-    desfile:     { cab: [202, 104, -.34, .78], olho: [296, 174, -.03, 1, 90, .62], pesc: [314, 286, .12, .85], peito: [268, 372, 0, .7] }
-  }
-};
+const ANCORAS = (() => {
+  const b = { cab: [254, 36, 0, 1], olho: [277, 86, -.04, 1, 107, 1], pesc: [280, 214, 0, .92], peito: [262, 306, 0, 1] };
+  const tres = (ox, oy, px, py, tx, ty) => ({ cab: [ox - 86, oy - 78, -.34, .78], olho: [ox + 45, oy - 2, -.03, 1, 90, .62], pesc: [px, py, .12, .85], peito: [tx, ty, 0, .7] });   // de três quartos: olho, barbicha, peito
+  return {
+    bun: {
+      base: b, espirro: b, leite: b, lingua: b, 'sujo-glace': b,
+      ovo:    { cab: [258, 40, 0, 1],     olho: [274, 104, .02, 1, 104, 1], pesc: [276, 196, 0, .8],    peito: [262, 372, 0, .8] },
+      ombros: { cab: [246, 46, -.26, 1],  olho: [259, 119, -.38, 1, 98, 1], pesc: [276, 226, -.1, .92], peito: [270, 318, 0, .96] },
+      rindo:  { cab: [234, 44, -.14, 1],  olho: [243, 98, -.2, 1, 100, 1],  pesc: [244, 232, -.05, .92], peito: [238, 312, 0, .96] },
+      sujo:   { cab: [272, 52, .06, 1],   olho: [280, 131, .07, 1, 92, 1],  pesc: [280, 238, 0, .92],   peito: [276, 318, 0, 1] }
+    },
+    unicorcio: {
+      base:        { cab: [212, 112, -.3, .74], olho: [267, 181, 0, .92, 112, 1], pesc: [268, 262, 0, .8], peito: [266, 372, 0, .66] },   // de frente
+      continencia: tres(251, 171, 308, 276, 284, 376), desfile: tres(251, 176, 314, 286, 268, 372),
+      piscando:    tres(255, 188, 332, 262, 296, 352), comemorando: tres(258, 158, 322, 236, 300, 330)
+    }
+  };
+})();
 function nuvem(cor, bs, lw) { g.strokeStyle = tom(cor, -.2); g.lineWidth = lw * 2; g.beginPath(); for (const b of bs) bola(...b); g.stroke(); g.fillStyle = cor; g.beginPath(); for (const b of bs) bola(...b); g.fill(); }
 const ROUPA = {
   cozinheiro() {                                                  // 0,0: alto da cabeça
@@ -2027,7 +2038,7 @@ function desPlacar() {                                            // no álbum: 
 }
 
 // Atualização: o jogo olha de vez em quando se saiu versão nova e mostra um presente. Só troca quando a criança toca, nunca no meio de um bolo.
-const VERSAO = 8, BT_NOVA = { x: 24, y: 148, w: 56, h: 56 };
+const VERSAO = 9, BT_NOVA = { x: 24, y: 148, w: 56, h: 56 };
 let temNova = false;
 function olharVersao() { try { fetch('versao.json?' + Date.now(), { cache: 'no-store' }).then(q => q.ok ? q.json() : null).then(j => { if (j && +j.v > VERSAO) temNova = true; }).catch(() => {}); } catch { /* sem rede: segue */ } }
 olharVersao(); setInterval(olharVersao, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) olharVersao(); });
